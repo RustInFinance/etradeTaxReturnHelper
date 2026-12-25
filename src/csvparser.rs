@@ -572,7 +572,7 @@ fn extract_intrest_rate_transactions(df: &DataFrame) -> Result<DataFrame, &'stat
                 })?,
             "Money in",
         )
-    } else if df.get_column_names().contains(&"Gross interest") {
+    } else if df.get_column_names().contains(&"Gross interest") || df.get_column_names().contains(&"Odsetki brutto") {
         // Check if Polish column name "Opis" exists, otherwise use English "Description"
         let description_col = if df.get_column_names().contains(&"Opis") {
             "Opis"
@@ -585,12 +585,18 @@ fn extract_intrest_rate_transactions(df: &DataFrame) -> Result<DataFrame, &'stat
         } else {
             "Date"
         };
+        // Check if Polish column name "Odsetki brutto" exists (for Gross interest)
+        let income_col = if df.get_column_names().contains(&"Odsetki brutto") {
+            "Odsetki brutto"
+        } else {
+            "Gross interest"
+        };
         (
-            df.select(&[description_col, "Gross interest", date_col])
+            df.select(&[description_col, income_col, date_col])
                 .map_err(|_| {
                     "Error: Unable to select collumns in Revolut Interests rate transactions"
                 })?,
-            "Gross interest",
+            income_col,
         )
     } else {
         (
@@ -647,10 +653,10 @@ fn extract_intrest_rate_transactions(df: &DataFrame) -> Result<DataFrame, &'stat
     let mut filtred_df = df.filter(&intrest_rate_mask).expect("Error filtering");
 
     // Rename columns to standardized English names for consistent processing
-    if income_column == "Gross interest" {
+    if income_column != "Money in" {
         filtred_df = filtred_df
-            .rename("Gross interest", "Money in")
-            .expect("Unable to rename Gross interest to Money in")
+            .rename(income_column, "Money in")
+            .expect("Unable to rename income column to Money in")
             .clone();
     }
 
@@ -2135,6 +2141,53 @@ mod tests {
         });
         assert_eq!(
             parse_revolut_transactions("revolut_data/test_v2_pol.csv"),
+            expected_result
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_parse_revolut_transactions_consolidated_v2_pol_2026_12() -> Result<(), String> {
+        // Format v2 Polish (12-2026) - UniCredit savings account interest statements where
+        // "Gross interest" / "Net interest" were translated to "Odsetki brutto" / "Odsetki netto".
+        let expected_result = Ok(RevolutTransactions {
+            dividend_transactions: vec![
+                // EUR interests (duplicated "Odsetki brutto" columns: EUR and PLN equivalent)
+                (
+                    "01/27/26".to_owned(),
+                    crate::Currency::EUR(0.01),
+                    crate::Currency::EUR(0.00),
+                    None,
+                    None,
+                ),
+                (
+                    "01/30/26".to_owned(),
+                    crate::Currency::EUR(0.01),
+                    crate::Currency::EUR(0.00),
+                    None,
+                    None,
+                ),
+                // PLN interests (single "Odsetki brutto" column)
+                (
+                    "01/01/26".to_owned(),
+                    crate::Currency::PLN(1.81),
+                    crate::Currency::PLN(0.00),
+                    None,
+                    None,
+                ),
+                (
+                    "01/02/26".to_owned(),
+                    crate::Currency::PLN(4.40),
+                    crate::Currency::PLN(0.00),
+                    None,
+                    None,
+                ),
+            ],
+            sold_transactions: vec![],
+            crypto_transactions: vec![],
+        });
+        assert_eq!(
+            parse_revolut_transactions("revolut_data/test_v2_pol_2026_12.csv"),
             expected_result
         );
         Ok(())

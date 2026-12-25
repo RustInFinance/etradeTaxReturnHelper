@@ -572,7 +572,9 @@ fn extract_intrest_rate_transactions(df: &DataFrame) -> Result<DataFrame, &'stat
                 })?,
             "Money in",
         )
-    } else if df.get_column_names().contains(&"Gross interest") || df.get_column_names().contains(&"Odsetki brutto") {
+    } else if df.get_column_names().contains(&"Gross interest")
+        || df.get_column_names().contains(&"Odsetki brutto")
+    {
         // Check if Polish column name "Opis" exists, otherwise use English "Description"
         let description_col = if df.get_column_names().contains(&"Opis") {
             "Opis"

@@ -160,24 +160,28 @@ impl etradeTaxReturnHelper::Residency for PL {
         }
 
         // proxies are taken from env vars: http_proxy and https_proxy
-        let http_proxy = std::env::var("http_proxy");
-        let https_proxy = std::env::var("https_proxy");
+        let http_proxy = std::env::var("http_proxy")
+            .ok()
+            .filter(|p| !p.trim().is_empty());
+        let https_proxy = std::env::var("https_proxy")
+            .ok()
+            .filter(|p| !p.trim().is_empty());
 
         // If there is proxy then pick first URL
         let base_client = ReqwestClient::builder();
         let client = match &http_proxy {
-            Ok(proxy) => base_client.proxy(
+            Some(proxy) => base_client.proxy(
                 reqwest::Proxy::http(proxy)
                     .map_err(|x| format!("Error setting HTTP proxy. \nDetails: {}", x))?,
             ),
-            Err(_) => base_client,
+            None => base_client,
         };
         let client = match &https_proxy {
-            Ok(proxy) => client.proxy(
+            Some(proxy) => client.proxy(
                 reqwest::Proxy::https(proxy)
                     .map_err(|x| format!("Error setting HTTPS proxy. \nDetails: {}", x))?,
             ),
-            Err(_) => client,
+            None => client,
         };
         let client = client
             .build()

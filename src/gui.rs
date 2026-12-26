@@ -13,7 +13,7 @@ use fltk::{
     frame::Frame,
     group::Pack,
     prelude::*,
-    text::{TextBuffer, TextDisplay},
+    text::{TextBuffer, TextDisplay, WrapMode},
     window,
 };
 
@@ -165,6 +165,68 @@ fn create_execute_documents(
     });
 }
 
+const HELP_TEXT: &str = "\
+Where to download financial documents
+====================================
+
+1. E*TRADE
+----------
+Account Statements (PDF):
+  1. Log in to E*TRADE and navigate to:
+     https://edoc.etrade.com/e/t/onlinedocs/docsearch?doc_type=stmt
+  2. Select the date period for the tax year you are filing.
+  3. Download all \"ACCOUNT STATEMENT\" and \"Single Account Statement\" PDF files.
+
+Gain & Losses (XLSX) - required if you sold stocks:
+  1. Navigate to:
+     https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses
+  2. Download the Gain & Losses XLSX document for the tax year.
+
+
+2. Revolut
+----------
+Custom Statement (CSV):
+  1. Open the Revolut app (or web) and go to your Profile.
+  2. Click \"Statements & documents\" (\"Wyciągi i dokumenty\").
+  3. Click \"Custom statement\" (\"Wyciąg niestandardowy\").
+  4. Change Format to CSV.
+  5. Set the date period for the tax year (e.g. 2026) and click \"Generate\" (\"Wygeneruj\").
+
+
+Tip: You can select and copy URLs from this window (Ctrl+C).
+";
+
+/// Creates the Help window callback displaying instructions on where to download
+/// E*TRADE and Revolut documents.
+fn create_help_dialog(help_button: &mut Button) {
+    help_button.set_callback(move |_| {
+        let mut help_wind = window::Window::default()
+            .with_size(680, 480)
+            .center_screen()
+            .with_label("Help - Where to Download Documents");
+        help_wind.make_resizable(true);
+
+        let mut buffer = TextBuffer::default();
+        buffer.set_text(HELP_TEXT);
+
+        let mut display = TextDisplay::new(10, 10, 660, 420, "");
+        display.set_buffer(buffer);
+        display.set_text_size(14);
+        display.wrap_mode(WrapMode::AtBounds, 0);
+
+        let mut close_button = Button::new(290, 440, 100, 30, "Close");
+        close_button.set_label_font(Font::HelveticaBold);
+        let mut wind_clone = help_wind.clone();
+        close_button.set_callback(move |_| {
+            wind_clone.hide();
+        });
+
+        help_wind.resizable(&display);
+        help_wind.end();
+        help_wind.show();
+    });
+}
+
 fn create_choose_documents_dialog(
     browser: Rc<RefCell<MultiBrowser>>,
     tdisplay: Rc<RefCell<TextDisplay>>,
@@ -234,7 +296,7 @@ pub fn run_gui() {
     let mut pack = Pack::new(0, 0, WIND_SIZE_X as i32, WIND_SIZE_Y / 2 as i32, "");
     pack.set_type(fltk::group::PackType::Horizontal);
 
-    let mut pack1 = Pack::new(0, 0, DOCUMENTS_COL_WIDTH, 300, "");
+    let mut pack1 = Pack::new(0, 0, DOCUMENTS_COL_WIDTH, 360, "");
     pack1.set_type(fltk::group::PackType::Vertical);
     let mut frame1 = Frame::new(0, 0, DOCUMENTS_COL_WIDTH, 30, "Documents");
     frame1.set_frame(FrameType::EngravedFrame);
@@ -243,15 +305,17 @@ pub fn run_gui() {
         0,
         30,
         DOCUMENTS_COL_WIDTH,
-        270,
+        240,
         "",
     )));
     //feed_input(&mut browser.borrow_mut());
 
-    let mut load_button = Button::new(0, 300, DOCUMENTS_COL_WIDTH, 30, "1. Add");
+    let mut load_button = Button::new(0, 270, DOCUMENTS_COL_WIDTH, 30, "1. Add");
     load_button.set_label_font(Font::HelveticaBold);
     let mut clear_button = Button::new(0, 300, DOCUMENTS_COL_WIDTH, 30, "Remove All");
     clear_button.set_label_font(Font::HelveticaBold);
+    let mut help_button = Button::new(0, 330, DOCUMENTS_COL_WIDTH, 30, "Help");
+    help_button.set_label_font(Font::HelveticaBold);
     pack1.end();
 
     let mut pack2 = Pack::new(0, 0, TRANSACTIONS_COL_WIDTH, 300, "");
@@ -333,6 +397,7 @@ pub fn run_gui() {
         ndisplay.clone(),
         &mut execute_button,
     );
+    create_help_dialog(&mut help_button);
 
     wind.handle(move |wind, ev| {
         let mut dnd = false;
@@ -448,4 +513,20 @@ pub fn run_gui() {
     wind.show();
 
     app.run().unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HELP_TEXT;
+
+    #[test]
+    fn test_help_text_contains_etrade_and_revolut_info() {
+        assert!(
+            HELP_TEXT.contains("https://edoc.etrade.com/e/t/onlinedocs/docsearch?doc_type=stmt")
+        );
+        assert!(HELP_TEXT.contains("https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses"));
+        assert!(HELP_TEXT.contains("Revolut"));
+        assert!(HELP_TEXT.contains("Custom statement"));
+        assert!(HELP_TEXT.contains("CSV"));
+    }
 }

@@ -234,7 +234,7 @@ pub fn run_gui() {
     let mut pack = Pack::new(0, 0, WIND_SIZE_X as i32, WIND_SIZE_Y / 2 as i32, "");
     pack.set_type(fltk::group::PackType::Horizontal);
 
-    let mut pack1 = Pack::new(0, 0, DOCUMENTS_COL_WIDTH, 300, "");
+    let mut pack1 = Pack::new(0, 0, DOCUMENTS_COL_WIDTH, 360, "");
     pack1.set_type(fltk::group::PackType::Vertical);
     let mut frame1 = Frame::new(0, 0, DOCUMENTS_COL_WIDTH, 30, "Documents");
     frame1.set_frame(FrameType::EngravedFrame);
@@ -243,15 +243,17 @@ pub fn run_gui() {
         0,
         30,
         DOCUMENTS_COL_WIDTH,
-        270,
+        240,
         "",
     )));
     //feed_input(&mut browser.borrow_mut());
 
-    let mut load_button = Button::new(0, 300, DOCUMENTS_COL_WIDTH, 30, "1. Add");
+    let mut load_button = Button::new(0, 270, DOCUMENTS_COL_WIDTH, 30, "1. Add");
     load_button.set_label_font(Font::HelveticaBold);
     let mut clear_button = Button::new(0, 300, DOCUMENTS_COL_WIDTH, 30, "Remove All");
     clear_button.set_label_font(Font::HelveticaBold);
+    let mut help_button = Button::new(0, 330, DOCUMENTS_COL_WIDTH, 30, "Help");
+    help_button.set_label_font(Font::HelveticaBold);
     pack1.end();
 
     let mut pack2 = Pack::new(0, 0, TRANSACTIONS_COL_WIDTH, 300, "");

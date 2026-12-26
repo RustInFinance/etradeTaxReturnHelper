@@ -13,7 +13,7 @@ use fltk::{
     frame::Frame,
     group::Pack,
     prelude::*,
-    text::{TextBuffer, TextDisplay},
+    text::{TextBuffer, TextDisplay, WrapMode},
     window,
 };
 
@@ -162,6 +162,68 @@ fn create_execute_documents(
             .iter()
             .for_each(|x| transactions_strings.push(x.format_to_print("REVOLUT ")));
         tbuffer.set_text(&transactions_strings.join("\n"));
+    });
+}
+
+const HELP_TEXT: &str = "\
+Where to download financial documents
+====================================
+
+1. E*TRADE
+----------
+Account Statements (PDF):
+  1. Log in to E*TRADE and navigate to:
+     https://edoc.etrade.com/e/t/onlinedocs/docsearch?doc_type=stmt
+  2. Select the date period for the tax year you are filing.
+  3. Download all \"ACCOUNT STATEMENT\" and \"Single Account Statement\" PDF files.
+
+Gain & Losses (XLSX) - required if you sold stocks:
+  1. Navigate to:
+     https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses
+  2. Download the Gain & Losses XLSX document for the tax year.
+
+
+2. Revolut
+----------
+Custom Statement (CSV):
+  1. Open the Revolut app (or web) and go to your Profile.
+  2. Click \"Statements & documents\" (\"Wyciągi i dokumenty\").
+  3. Click \"Custom statement\" (\"Wyciąg niestandardowy\").
+  4. Change Format to CSV.
+  5. Set the date period for the tax year (e.g. 2026) and click \"Generate\" (\"Wygeneruj\").
+
+
+Tip: You can select and copy URLs from this window (Ctrl+C).
+";
+
+/// Creates the Help window callback displaying instructions on where to download
+/// E*TRADE and Revolut documents.
+fn create_help_dialog(help_button: &mut Button) {
+    help_button.set_callback(move |_| {
+        let mut help_wind = window::Window::default()
+            .with_size(680, 480)
+            .center_screen()
+            .with_label("Help - Where to Download Documents");
+        help_wind.make_resizable(true);
+
+        let mut buffer = TextBuffer::default();
+        buffer.set_text(HELP_TEXT);
+
+        let mut display = TextDisplay::new(10, 10, 660, 420, "");
+        display.set_buffer(buffer);
+        display.set_text_size(14);
+        display.wrap_mode(WrapMode::AtBounds, 0);
+
+        let mut close_button = Button::new(290, 440, 100, 30, "Close");
+        close_button.set_label_font(Font::HelveticaBold);
+        let mut wind_clone = help_wind.clone();
+        close_button.set_callback(move |_| {
+            wind_clone.hide();
+        });
+
+        help_wind.resizable(&display);
+        help_wind.end();
+        help_wind.show();
     });
 }
 
@@ -335,6 +397,7 @@ pub fn run_gui() {
         ndisplay.clone(),
         &mut execute_button,
     );
+    create_help_dialog(&mut help_button);
 
     wind.handle(move |wind, ev| {
         let mut dnd = false;
@@ -450,4 +513,20 @@ pub fn run_gui() {
     wind.show();
 
     app.run().unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HELP_TEXT;
+
+    #[test]
+    fn test_help_text_contains_etrade_and_revolut_info() {
+        assert!(
+            HELP_TEXT.contains("https://edoc.etrade.com/e/t/onlinedocs/docsearch?doc_type=stmt")
+        );
+        assert!(HELP_TEXT.contains("https://us.etrade.com/etx/sp/stockplan#/myAccount/gainsLosses"));
+        assert!(HELP_TEXT.contains("Revolut"));
+        assert!(HELP_TEXT.contains("Custom statement"));
+        assert!(HELP_TEXT.contains("CSV"));
+    }
 }
